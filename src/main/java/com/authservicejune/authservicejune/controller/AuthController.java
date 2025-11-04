@@ -4,6 +4,7 @@ import com.authservicejune.authservicejune.dto.APIResponse;
 import com.authservicejune.authservicejune.dto.LoginDto;
 import com.authservicejune.authservicejune.dto.UserDto;
 import com.authservicejune.authservicejune.service.AuthService;
+import com.authservicejune.authservicejune.service.JwtService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -23,9 +24,12 @@ public class AuthController {
 
     private AuthenticationManager authenticationManager;
 
-    public AuthController(AuthService authService, AuthenticationManager authenticationManager) {
+    private JwtService jwtService;
+
+    public AuthController(AuthService authService, AuthenticationManager authenticationManager, JwtService jwtService) {
         this.authService = authService;
         this.authenticationManager = authenticationManager;
+        this.jwtService = jwtService;
     }
 
     //http://localhost:8080/api/v1/auth/register
@@ -47,9 +51,12 @@ public class AuthController {
            Authentication authenticate = authenticationManager.authenticate(token);
 
            if(authenticate.isAuthenticated()){
+               String jwtToken = jwtService.generateToken(
+                       loginDto.getUsername(),
+                       authenticate.getAuthorities().iterator().next().getAuthority());
                response.setMessage("Login successful");
                response.setStatus(200);
-               response.setData("User hS Logged In");
+               response.setData(jwtToken);
                return new ResponseEntity<>(response,HttpStatusCode.valueOf(response.getStatus()));
            }
        } catch (Exception e) {
