@@ -13,26 +13,29 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
 @EnableWebSecurity
 public class AppSecurityConfig {
 
+    private JwtFilter jwtFilter;
+
     private CustomerUserDetailsService customerUserDetailsService;
 
-    public AppSecurityConfig(CustomerUserDetailsService customerUserDetailsService) {
+    public AppSecurityConfig(JwtFilter jwtFilter, CustomerUserDetailsService customerUserDetailsService) {
+        this.jwtFilter = jwtFilter;
         this.customerUserDetailsService = customerUserDetailsService;
     }
 
     String [] publicEndpoints = {
             "/api/v1/auth/register",
-            "/api/v1/auth/login"
+            "/api/v1/auth/login",
     };
 
     @Bean
     public SecurityFilterChain securityConfig(HttpSecurity http) throws Exception{
         http
-                .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(
                 req->{
                     req.requestMatchers(publicEndpoints)
@@ -40,8 +43,11 @@ public class AppSecurityConfig {
                             .requestMatchers("/api/v1/admin/welcome").hasRole("ADMIN")
                             .anyRequest().authenticated();
                 }
-        ).httpBasic(Customizer.withDefaults());
-        return http.build();
+        ).authenticationProvider(authProvider())
+                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+        return http
+                .csrf(csrf -> csrf.disable())
+                .build();
     }
 
     @Bean
