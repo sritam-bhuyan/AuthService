@@ -32,7 +32,7 @@ public class JwtFilter extends OncePerRequestFilter {
             String rawToken = token.substring(7);
             String username = jwtService.validateTokenAndRetrieveSubject(rawToken);
             
-            if(username != null){
+            if(username != null && SecurityContextHolder.getContext().getAuthentication() == null){
                 UserDetails userDetails = customerUserDetailsService.loadUserByUsername(username);
                 var authToken = new UsernamePasswordAuthenticationToken(userDetails,null,userDetails.getAuthorities());
                 authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
